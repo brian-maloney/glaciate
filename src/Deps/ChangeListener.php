@@ -182,14 +182,18 @@ final class ChangeListener {
 	 */
 	public function before_post( $post_id ): void {
 		$post_id = (int) $post_id;
-		if ( $this->muted() || array_key_exists( $post_id, $this->posts ) ) {
+		if ( $this->muted() ) {
 			return;
 		}
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post || in_array( $post->post_type, self::IGNORED_POST_TYPES, true ) ) {
 			return;
 		}
-		$this->posts[ $post_id ] = self::post_snapshot( $post );
+		// A post changed more than once before the flush keeps every state it passed through. Deletion has no
+		// post_updated to hand over the state it ends: without this, a draft published and then deleted in one
+		// request would look like a draft that was never public, and its addresses would never be checked again.
+		$snapshot                = self::post_snapshot( $post );
+		$this->posts[ $post_id ] = isset( $this->posts[ $post_id ] ) ? self::union( $this->posts[ $post_id ], $snapshot ) : $snapshot;
 		$this->snapshot_descendants( $post_id );
 		$this->schedule_flush();
 	}

@@ -158,6 +158,23 @@ final class ChangeListenerTest extends \WP_UnitTestCase {
 		$this->assertContains( $url, $p['urls'] );
 	}
 
+	public function test_a_post_republished_and_deleted_before_a_flush_keeps_its_published_state(): void {
+		$id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$this->changes();
+		wp_update_post(
+			array(
+				'ID'          => $id,
+				'post_status' => 'publish',
+			)
+		);
+		$url = get_permalink( $id );
+		wp_delete_post( $id, true );
+		$changes = $this->changes();
+		$this->assertArrayHasKey( "post:{$id}", $changes, 'The post was public between the two edits.' );
+		$this->assertContains( 'publish', $changes[ "post:{$id}" ]['statuses'] );
+		$this->assertContains( $url, $changes[ "post:{$id}" ]['urls'] );
+	}
+
 	public function test_scheduled_post_going_live_is_recorded(): void {
 		$id = self::factory()->post->create(
 			array(

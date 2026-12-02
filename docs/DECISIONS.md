@@ -1371,3 +1371,25 @@ everywhere else.
   built ZIP (`npm run build:zip -- HEAD`, `wp plugin check` on `build/pcheck/glaciate`, `node bin/release.mjs gate`).
 
 Revisit if Plugin Check is ever run somewhere other than the release workflow.
+
+## D70. A post changed twice before the flush keeps every state, including the one deletion ends
+
+The nightly differential run (seed `4391869649454787950`) published a draft, deleted it, and found an incremental
+build that kept an old-slug redirect the full build had dropped. The change listener keeps one "before" snapshot per
+post until the changes are flushed. `before_post` (on `pre_post_update`, `wp_trash_post` and `before_delete_post`)
+returned early once a post had one, and only `post_updated` merged later states into it. Deletion has no
+`post_updated`, so a draft that was published and then deleted in the same request looked like a draft that was
+never public. The flush drops those, so neither the post's address nor the pages that depend on it were checked
+again.
+
+- **`before_post` merges into the snapshot it already holds**, as `post_updated` does. A post changed several times
+  before a flush is recorded with every state it passed through.
+- **Why it mattered here:** WordPress's old-slug lookup (`_find_post_by_old_slug()`) ignores post status. A draft
+  that keeps a `_wp_old_slug` answers its old address with a 301 to its `?p=` link, and that redirect is published
+  with a dependency on the post. It stays correct only if the post's changes reach the invalidator.
+
+`ChangeListenerTest::test_a_post_republished_and_deleted_before_a_flush_keeps_its_published_state` (integration)
+covers it.
+
+Not covered: deleting a post that was a draft for the whole request. Its change is still dropped as never public,
+so an old-slug redirect to it stays until a full build. The differential test only deletes published posts.

@@ -620,14 +620,14 @@ final class Runner {
 		foreach ( $overloaded as $status => $n ) {
 			$codes[] = sprintf( '%d × HTTP %d', $n, $status );
 		}
-		$logger->warning(
-			/* translators: %s: answers such as "3 × HTTP 503". */
-			sprintf( __( 'The site is overloaded (%s).', 'glaciate' ), implode( ', ', $codes ) )
-			/* translators: %d: seconds. */
-			. ' ' . sprintf( _n( 'Waiting %d second before continuing,', 'Waiting %d seconds before continuing,', $delay, 'glaciate' ), $delay )
-			/* translators: %d: number of requests. */
-			. ' ' . sprintf( _n( 'then sending %d request at a time.', 'then sending %d requests at a time.', $next, 'glaciate' ), $next )
-		);
+		// One statement per string: the extractor only links a translators comment to a call the statement starts with.
+		/* translators: %s: answers such as "3 × HTTP 503". */
+		$overload = sprintf( __( 'The site is overloaded (%s).', 'glaciate' ), implode( ', ', $codes ) );
+		/* translators: %d: seconds. */
+		$waiting = sprintf( _n( 'Waiting %d second before continuing,', 'Waiting %d seconds before continuing,', $delay, 'glaciate' ), $delay );
+		/* translators: %d: number of requests. */
+		$sending = sprintf( _n( 'then sending %d request at a time.', 'then sending %d requests at a time.', $next, 'glaciate' ), $next );
+		$logger->warning( $overload . ' ' . $waiting . ' ' . $sending );
 
 		return array(
 			'backoff_count' => $count,

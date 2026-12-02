@@ -89,11 +89,13 @@ final class HealthChecks {
 		$problems  = array();
 
 		if ( \Glaciate\Support\Url::is_private_host( (string) ( $public['host'] ?? '' ) ) ) {
-			$problems[] = '' === (string) $settings['public_url']
+			if ( '' === (string) $settings['public_url'] ) {
 				/* translators: %s: host name, such as "localhost:8888". */
-				? sprintf( __( 'No public address is set, so the static site links to this site\'s own address, %s, which visitors can\'t reach. Enter the address the static site will be served from.', 'glaciate' ), $authority( $public ) )
+				$problems[] = sprintf( __( 'No public address is set, so the static site links to this site\'s own address, %s, which visitors can\'t reach. Enter the address the static site will be served from.', 'glaciate' ), $authority( $public ) );
+			} else {
 				/* translators: %s: host name, such as "localhost:8888". */
-				: sprintf( __( 'The public address points at %s, which visitors can\'t reach. Links on the static site would lead there.', 'glaciate' ), $authority( $public ) );
+				$problems[] = sprintf( __( 'The public address points at %s, which visitors can\'t reach. Links on the static site would lead there.', 'glaciate' ), $authority( $public ) );
+			}
 		}
 		if ( 'https' === ( $home['scheme'] ?? '' ) && 'http' === ( $public['scheme'] ?? '' ) ) {
 			$problems[] = __( 'The site uses https but the public address uses plain http, so the static site would load without encryption and browsers may block parts of it. Use an https public address.', 'glaciate' );

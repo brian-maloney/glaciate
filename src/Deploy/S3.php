@@ -561,8 +561,12 @@ final class S3 implements ConfigurableDeployerInterface, ResumableDeployerInterf
 		unset( $all[ $this->target_key() ] );
 		update_option( self::INVALIDATE_OPTION, $all, false );
 		if ( S3Client::ok( $response ) ) {
-			/* translators: %d: number of paths. */
-			$logger->info( array( '/*' ) === $paths ? __( 'Asked CloudFront to refresh every page.', 'glaciate' ) : sprintf( _n( 'Asked CloudFront to refresh %d path.', 'Asked CloudFront to refresh %d paths.', count( $paths ), 'glaciate' ), count( $paths ) ) );
+			if ( array( '/*' ) === $paths ) {
+				$logger->info( __( 'Asked CloudFront to refresh every page.', 'glaciate' ) );
+			} else {
+				/* translators: %d: number of paths. */
+				$logger->info( sprintf( _n( 'Asked CloudFront to refresh %d path.', 'Asked CloudFront to refresh %d paths.', count( $paths ), 'glaciate' ), count( $paths ) ) );
+			}
 		} else {
 			/* translators: %s: error message. */
 			$logger->error( sprintf( __( 'CloudFront invalidation failed: %s. Cached copies will update when they expire.', 'glaciate' ), S3Client::describe( $response ) ) );
